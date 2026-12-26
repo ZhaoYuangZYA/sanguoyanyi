@@ -94,3 +94,10 @@ python analyze.py --window fixed --chunk 150
 - 谱聚类 76.0% 是 50 人、6 种簇—阵营映射取最好后的最优匹配率，不是有监督预测准确率；种子模式用了 3 个已知种子，也不是完全无监督。
 - 窗口改变会影响结果；没有做随机标签置换等显著性检验。
 - 分阵营只是实验性测试，排序才是主结果。
+
+## 7. 网页版（HTTP 工作台）
+
+- 启动：双击 `打开网页版.bat`，或命令行 `python web_app.py`（默认 http://127.0.0.1:8000 并自动打开浏览器；`--no-open` 不开浏览器，`--port` 指定端口，被占用会自动往后找）。
+- 功能：浏览器里切换种子归类 / 谱聚类；选择 6 个预设窗口或任意固定字数（20–3000 字，滑块或输入后点“应用”）；排名图可切前 10 / 前 20 / 全部 50，以及“名次对比（哑铃图）”与“份额条形图”两种视图；点击人物看档案；混淆矩阵与错分名单；窗口稳健性折线图 / 柱状图 / 对照表（自定义字数会额外成为一条对照）。
+- 实现：`web_app.py` 只用 Python 标准库 `http.server` + NumPy，复用 `analyze.py` 的同一批函数；`web/` 是纯 HTML/CSS/JS（SVG 图表，无 CDN 依赖）。
+- 接口：`POST /api/analyze {"mode":"seed|spectral","window":"paragraph|sentence|chapter|fixed100|fixed200|fixed400|fixed","chunk":300}`、`GET /api/compare?mode=seed&chunk=300`、`GET /api/meta`。

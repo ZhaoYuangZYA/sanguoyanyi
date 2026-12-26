@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三国人物关系矩阵分析 · 交互工作台</title>
+<meta name="description" content="把《三国演义》压成一张共现矩阵：三种中心性排名、种子归类与谱聚类、六种窗口稳健性，交互式重算。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+  <header class="site-head">
+    <a class="brand" href="#top">
+      <span class="brand-mark">矩</span>
+      <span class="brand-text"><strong>三国人物关系矩阵</strong><small>LINEAR ALGEBRA · THREE KINGDOMS</small></span>
+    </a>
+    <nav class="anchor-nav">
+      <a href="#rankPanel">排名</a>
+      <a href="#campPanel">阵营</a>
+      <a href="#windowPanel">窗口稳健性</a>
+      <a href="#methodPanel">方法</a>
+      <a class="gh" href="https://github.com/ZhaoYuangZYA/sanguoyanyi" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-copy">
+      <p class="eyebrow">线性代数应用 · 交互式工作台</p>
+      <h1>谁在《三国演义》的<br><em>中心</em>？</h1>
+      <p class="lede">把 120 回全文压成一张 <strong>50 × 50</strong> 的共现矩阵：用三种中心性给人物排名，再用三个种子把 50 人分回蜀、魏、吴。切换模式和窗口，结果会当场重算。</p>
+      <div class="hero-chips">
+        <span>W = A<sup>T</sup>A</span>
+        <span>Wx = λ<sub>1</sub>x</span>
+        <span>π ∝ d</span>
+        <span>seed / spectral</span>
+      </div>
+    </div>
+    <div class="hero-seal" aria-hidden="true">
+      <span>三</span><span>国</span><span>矩</span><span>阵</span>
+    </div>
+  </section>
+
+  <section class="kpi-row" aria-label="当前口径概览">
+    <article class="kpi">
+      <span class="kpi-label">共现矩阵</span>
+      <strong id="kpiEdges">—</strong>
+      <span class="kpi-sub" id="kpiEdgesSub">等待计算</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">当前口径</span>
+      <strong id="kpiMode" class="kpi-word">—</strong>
+      <span class="kpi-sub" id="kpiModeSub">—</span>
+    </article>
+    <article class="kpi accent">
+      <span class="kpi-label">三阵营命中率</span>
+      <strong id="kpiAcc">—</strong>
+      <span class="kpi-sub" id="kpiAccSub">—</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">度中心性第一</span>
+      <strong id="kpiTop" class="kpi-word">—</strong>
+      <span class="kpi-sub" id="kpiTopSub">—</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">排名一致性 ρ</span>
+      <strong id="kpiRho">—</strong>
+      <span class="kpi-sub">度/PageRank ↔ 特征向量</span>
+    </article>
+  </section>
+
+  <div class="workbench">
+
+    <aside class="panel controls" id="controls">
+      <div class="ctl-head">
+        <h2>分析参数</h2>
+        <span class="live-dot" title="服务已连接"></span>
+      </div>
+
+      <div class="field">
+        <label>划分阵营的方法</label>
+        <div class="seg" id="modeSeg" role="group" aria-label="分析模式">
+          <button type="button" data-mode="seed" class="on">
+            <span>种子归类</span><small>3 个种子 · 可手算</small>
+          </button>
+          <button type="button" data-mode="spectral">
+            <span>谱聚类</span><small>无标签 · L_sym</small>
+          </button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+
+      <div class="field">
+        <label>共现窗口（6 个预设 + 自定义）</label>
+        <div class="win-grid" id="winGrid" role="group" aria-label="共现窗口">
+          <button type="button" data-window="paragraph" class="on"><span>自然段</span><small>1445 段</small></button>
+          <button type="button" data-window="sentence"><span>句子</span><small>32531 句</small></button>
+          <button type="button" data-window="fixed100"><span>固定 100 字</span><small>5979 块</small></button>
+          <button type="button" data-window="fixed200"><span>固定 200 字</span><small>3015 块</small></button>
+          <button type="button" data-window="fixed400"><span>固定 400 字</span><small>1539 块</small></button>
+          <button type="button" data-window="chapter"><span>整回</span><small>120 回</small></button>
+        </div>
+        <div class="custom-win" id="customWinBox">
+          <label class="cw-title" for="chunkInput">自定义固定字数 <small>20–3000 字</small></label>
+          <div class="cw-controls">
+            <input type="range" id="chunkRange" min="20" max="2000" step="10" value="300" aria-label="自定义固定字数（滑块）">
+            <input type="number" id="chunkInput" min="20" max="3000" step="10" value="300" aria-label="自定义固定字数">
+            <button type="button" id="chunkApply">应用</button>
+          </div>
+          <p class="hint" id="customHint">拖动滑块或输入字数，按“应用”即按该字数切块重算。</p>
+        </div>
+        <p class="hint" id="windowHint"></p>
+      </div>
+
+      <button type="button" class="run-btn" id="runBtn"><span class="run-ico">↻</span> 重新计算</button>
+      <div class="status" id="status">正在准备数据…</div>
+      <p class="ctl-foot">结果由本地 Python 服务（NumPy）实时计算，相同参数会命中缓存。切换到句子或固定字长窗口首次需等 1–5 秒。</p>
+    </aside>
+
+    <div class="results" id="results">
+
+      <section class="panel" id="rankPanel">
+        <div class="panel-head">
+          <div>
+            <p class="kicker">Q1 · 排序</p>
+            <h2>三种中心性的名次</h2>
+          </div>
+          <p class="panel-note" id="rankLegend"><span class="swatch blue"></span>度 / PageRank　<span class="swatch red"></span>特征向量中心性</p>
+        </div>
+
+        <div class="corr-row" id="corrRow"></div>
+
+        <div class="rank-layout">
+          <div class="chart-box">
+            <div class="chart-tools">
+              <div class="mini-seg" id="rankViewSeg" role="group" aria-label="排名图类型">
+                <button type="button" data-view="dumbbell" class="on">名次对比</button>
+                <button type="button" data-view="share">份额条形</button>
+              </div>
+              <div class="mini-seg" id="rankTopSeg" role="group" aria-label="显示人数">
+                <button type="button" data-top="10">前 10</button>
+                <button type="button" data-top="20" class="on">前 20</button>
+                <button type="button" data-top="50">全部 50</button>
+              </div>
+            </div>
+            <div id="rankChart" class="svg-wrap" aria-label="三种中心性名次对比图"></div>
+          </div>
+          <div class="rank-side">
+            <div class="insight" id="rankNote"></div>
+            <div class="profile-card" id="profileCard" hidden>
+              <button type="button" class="profile-close" id="profileClose" aria-label="关闭人物档案">×</button>
+              <p class="kicker">人物档案</p>
+              <div class="pf-head">
+                <span class="pf-dot" id="pfDot"></span>
+                <div><strong id="pfName"></strong><small id="pfCamp"></small></div>
+              </div>
+              <p class="pf-judge" id="pfJudge"></p>
+              <div class="pf-metrics" id="pfMetrics"></div>
+              <div class="pf-scores" id="pfScores"></div>
+            </div>
+            <p class="click-tip" id="clickTip">点击图中人物或表格行，查看个人档案。</p>
+          </div>
+        </div>
+
+        <div class="table-tools">
+          <input id="searchInput" type="search" placeholder="搜索人物，如：张飞、周瑜" autocomplete="off">
+          <label class="switch"><input type="checkbox" id="showAll"><span>显示全部 50 人</span></label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="rankTable">
+            <thead>
+              <tr>
+                <th class="num">名次</th>
+                <th>人物</th>
+                <th>阵营</th>
+                <th class="num">度中心性</th>
+                <th class="num">特征向量 <small>（名次）</small></th>
+                <th class="num">PageRank</th>
+              </tr>
+            </thead>
+            <tbody id="rankTbody"></tbody>
+          </table>
+        </div>
+        <p class="fine" id="rankFoot"></p>
+      </section>
+
+      <section class="panel" id="campPanel">
+        <div class="panel-head">
+          <div>
+            <p class="kicker">Q2 · 划分</p>
+            <h2>三大阵营：分得准不准？</h2>
+          </div>
+          <p class="panel-note" id="campModeNote"></p>
+        </div>
+
+        <div class="camp-layout">
+          <div class="conf-wrap">
+            <h3>混淆矩阵 <small>行 = 史实，列 = 判定</small></h3>
+            <div class="conf-grid" id="confMatrix"></div>
+            <div class="recall-list" id="recallBars"></div>
+          </div>
+          <div class="groups-wrap">
+            <h3>判定后的三组 <small id="groupSizesNote"></small></h3>
+            <div id="campGroups"></div>
+            <div class="error-box">
+              <h4 id="errorTitle">错分人物</h4>
+              <div id="errorList"></div>
+            </div>
+          </div>
+        </div>
+        <p class="fine" id="campFoot"></p>
+      </section>
+
+      <section class="panel" id="windowPanel">
+        <div class="panel-head">
+          <div>
+            <p class="kicker">稳健性</p>
+            <h2>换一种窗口，结论还站得住吗？</h2>
+          </div>
+          <p class="panel-note">六种预设 + 自定义固定字数；点击图里的窗口，可直接切换上方口径</p>
+        </div>
+        <div class="comp-loading" id="compLoading">正在计算六种窗口的对照结果…</div>
+        <div id="compContent" hidden>
+          <div class="comp-layout">
+            <div class="chart-box">
+              <h3>排序一致性 <small>Spearman ρ（度/PageRank ↔ 特征向量）</small></h3>
+              <div id="compLine" class="svg-wrap"></div>
+            </div>
+            <div class="chart-box">
+              <h3 id="compBarTitle">阵营命中率</h3>
+              <div id="compBar" class="svg-wrap"></div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table compact" id="compTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="methodPanel">
+        <div class="panel-head">
+          <div>
+            <p class="kicker">方法与口径</p>
+            <h2>四步，从小说到阵营</h2>
+          </div>
+          <p class="panel-note">课程范围：矩阵乘法、特征值与特征向量、谱、秩相关</p>
+        </div>
+
+        <div class="method-grid">
+          <article class="method-card">
+            <span class="step-no">01</span>
+            <h3>窗口与指示矩阵 A</h3>
+            <p>整回正文切成窗口（默认自然段）。人物任一别名在窗口出现，A(u,i)=1；同一段里提到十次也只记一次。</p>
+            <code>A ∈ {0,1}<sup>窗口数 × 50</sup></code>
+          </article>
+          <article class="method-card">
+            <span class="step-no">02</span>
+            <h3>共现矩阵 W</h3>
+            <p>A 的第 i 列与第 j 列逐项相乘再相加，正好数出两人同窗出现次数；对角线置 0。</p>
+            <code>W = A<sup>T</sup>A，W(i,i)=0；d(i)=Σ<sub>j</sub>W(i,j)</code>
+          </article>
+          <article class="method-card">
+            <span class="step-no">03</span>
+            <h3>三种中心性（同一张 W）</h3>
+            <p>度看总量；特征向量看“邻居的分数”；PageRank 在无向图上就是平稳分布，正比于度。</p>
+            <code>Wx=λ<sub>1</sub>x；π(i)=d(i)/vol</code>
+          </article>
+          <article class="method-card">
+            <span class="step-no">04</span>
+            <h3>种子归类 / 谱聚类</h3>
+            <p>种子归类：刘备→蜀、曹操→魏、孙权→吴，其余 47 人归到与三位种子共现最多的那一方。谱聚类只作无标签对照。</p>
+            <code>label(i)=argmax<sub>c</sub> W(i,种子<sub>c</sub>)</code>
+          </article>
+        </div>
+
+        <div class="faq">
+          <h3>答辩会被追问的六个问题</h3>
+          <details>
+            <summary>为什么 PageRank 和度中心性完全一样？</summary>
+            <p>无向连通图上随机游走的平稳分布是 π(i)=d(i)/vol，因此它与度只差一个常数倍，排序恒等（ρ=1.000）。三种中心性实际只有“度/PageRank”与“特征向量”两个独立维度，不能当三份独立证据。</p>
+          </details>
+          <details>
+            <summary>为什么第 5 名会从赵云变成张飞？</summary>
+            <p>赵云度 698 排第 5，但特征向量 0.0486 只排第 6；张飞度 599 排第 7，可他的邻居刘备（122 次）、关羽（80 次）、诸葛亮（59 次）分数高，按邻居分数加权后 0.0487 升到第 5——两人只差 0.0001。</p>
+          </details>
+          <details>
+            <summary>为什么种子归类只有 74.0%？</summary>
+            <p>共现只表示“同段出现”，不区分敌友。周瑜与曹操同段 53 次、比与孙权 29 次还多，就被判成魏；错分集中在吴组（7/13）。此外三个种子的度差别很大（刘备 1478、曹操 1407、孙权 683），大枢纽天然吸引更多归属。</p>
+          </details>
+          <details>
+            <summary>度归一化（余弦）变体是把分数改好了吗？</summary>
+            <p>它把种子分除以 √(d<sub>i</sub>d<sub>种子</sub>)，削弱大枢纽偏置：自然段下吴组召回从 7/13 提到 9/13、三组规模变成 15/21/14，但整体命中反而从 74.0% 降到 72.0%，说明它改得了种子度偏置，改不了“共现不分敌友”。</p>
+          </details>
+          <details>
+            <summary>谱聚类 76.0% 更高，为什么不用它当主结果？</summary>
+            <p>它完全不用标签，但簇编号没有含义，要枚举 6 种“簇→阵营”映射取命中最多的一种，属于事后对齐；而且仍需特征分解与 k-means，解释成本更高。本文把它当对照，把种子归类当可手算的基线。两者都不是有监督预测准确率。</p>
+          </details>
+          <details>
+            <summary>为什么换个窗口，结论会变？</summary>
+            <p>窗口决定图的稠密程度：句子窗口最稀（377 条边），整回窗口最密（1028 条边，密度 0.839），一回里几十个人都算同场，局部关系被稀释。整回时度与特征向量第一都变成曹操，种子命中率掉到 52.0%。因此任何名次和命中率都必须连同窗口一起报告。</p>
+          </details>
+        </div>
+
+        <div class="limits">
+          <strong>边界写清楚：</strong>共现 ≠ 亲近/敌对/君臣；人物表与别名由人工整理；种子归类用了三位种子的阵营身份（半监督）；窗口与名单改变时具体名次会变。本页数字由 <code>analyze.py</code> 同一套函数实时算出。
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <footer class="site-foot">
+    <span>语料：公版《三国演义》120 回全本（约 59.2 万字）</span>
+    <span>人物表：自建 50 人（蜀 18 · 魏 19 · 吴 13）</span>
+    <span>代码与论文：<a href="https://github.com/ZhaoYuangZYA/sanguoyanyi" target="_blank" rel="noreferrer">ZhaoYuangZYA/sanguoyanyi</a></span>
+  </footer>
+</div>
+
+<div id="tooltip" class="tooltip" role="tooltip"></div>
+<script src="app.js"></script>
+</body>
+</html>
