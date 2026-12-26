@@ -28,7 +28,7 @@
     <div class="hero-copy">
       <p class="eyebrow">线性代数应用 · 交互式工作台</p>
       <h1>谁在《三国演义》的<br><em>中心</em>？</h1>
-      <p class="lede">把 120 回全文压成一张 <strong>50 × 50</strong> 的共现矩阵：用三种中心性给人物排名，再用三个种子把 50 人分回蜀、魏、吴。切换模式和窗口，结果会当场重算。</p>
+      <p class="lede">把 120 回全文压成一张 <strong>50 × 50</strong> 的共现矩阵：用三种中心性给人物排名，再用三个种子把 50 人分回蜀、魏、吴。种子、模式和窗口都可以换，结果当场重算。</p>
       <div class="hero-chips">
         <span>W = A<sup>T</sup>A</span>
         <span>Wx = λ<sub>1</sub>x</span>
@@ -88,6 +88,17 @@
           </button>
         </div>
         <p class="hint" id="modeHint"></p>
+      </div>
+
+      <div class="field" id="seedField">
+        <label>种子人物 <small>蜀 / 魏 / 吴 各一位，可换</small></label>
+        <div class="seed-presets" id="seedPresets" role="group" aria-label="种子预设"></div>
+        <div class="seed-picks">
+          <label><span><span class="dot c-shu"></span>蜀种子</span><select id="seedShu" aria-label="蜀种子"></select></label>
+          <label><span><span class="dot c-wei"></span>魏种子</span><select id="seedWei" aria-label="魏种子"></select></label>
+          <label><span><span class="dot c-wu"></span>吴种子</span><select id="seedWu" aria-label="吴种子"></select></label>
+        </div>
+        <p class="hint" id="seedHint">正在准备种子列表…</p>
       </div>
 
       <div class="field">
@@ -277,7 +288,7 @@
           <article class="method-card">
             <span class="step-no">04</span>
             <h3>种子归类 / 谱聚类</h3>
-            <p>种子归类：刘备→蜀、曹操→魏、孙权→吴，其余 47 人归到与三位种子共现最多的那一方。谱聚类只作无标签对照。</p>
+            <p>种子归类：蜀、魏、吴各选一位种子（默认刘备、曹操、孙权），其余 47 人归到与三位种子共现最多的那一方；左侧可选 4 组预设或自选。谱聚类只作无标签对照。</p>
             <code>label(i)=argmax<sub>c</sub> W(i,种子<sub>c</sub>)</code>
           </article>
         </div>
@@ -294,7 +305,11 @@
           </details>
           <details>
             <summary>为什么种子归类只有 74.0%？</summary>
-            <p>共现只表示“同段出现”，不区分敌友。周瑜与曹操同段 53 次、比与孙权 29 次还多，就被判成魏；错分集中在吴组（7/13）。此外三个种子的度差别很大（刘备 1478、曹操 1407、孙权 683），大枢纽天然吸引更多归属。</p>
+            <p>默认“三国君主”种子下，共现只表示“同段出现”，不区分敌友。周瑜与曹操同段 53 次、比与孙权 29 次还多，就被判成魏；错分集中在吴组（7/13）。此外三个种子的度差别很大（刘备 1478、曹操 1407、孙权 683），大枢纽天然吸引更多归属。</p>
+          </details>
+          <details>
+            <summary>换一组种子，结论会怎么变？</summary>
+            <p>左侧“种子人物”提供 4 组预设与自定义。自然段窗口下：三国君主（刘备 / 曹操 / 孙权）74.0%、军师谋臣（诸葛亮 / 司马懿 / 周瑜）60.0%、核心名将（张飞 / 许褚 / 周瑜）84.0%、后期支柱（姜维 / 邓艾 / 陆逊）58.0%；度归一化（余弦）变体依次为 72.0%、72.0%、88.0%、60.0%。种子越贴近本阵营的核心圈，命中越高；换成互相之间同现很多的后期人物，三组规模会明显失衡（58.0% 那组判成魏的只有 1 人）。命中率在 58%–84% 之间波动，说明种子归类是只用了 3 个种子阵营身份的半监督方法，换种子后所有数字都要重新报告，不能把最好看的一组当成“算法准确率”。排名（三种中心性）只依赖矩阵 W，不随种子改变。</p>
           </details>
           <details>
             <summary>度归一化（余弦）变体是把分数改好了吗？</summary>

@@ -160,6 +160,9 @@ a { color: inherit; }
 
 /* ---------------- 左侧控制栏 ---------------- */
 .controls { position: sticky; top: 78px; padding: 18px 16px 16px; }
+@media (min-width: 1121px) {
+  .controls { max-height: calc(100vh - 96px); overflow-y: auto; scrollbar-width: thin; }
+}
 .ctl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .ctl-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; }
 .live-dot {
@@ -460,6 +463,30 @@ a { color: inherit; }
 }
 .extra-presets button:hover { border-color: var(--line-strong); color: var(--ink); }
 .extra-presets button.on { background: var(--accent); border-color: var(--accent); color: #fdf6ea; font-weight: 700; }
+
+/* ---------------- 种子人物选择 ---------------- */
+.field > label small { font-weight: 400; color: var(--faint); font-size: 10.5px; letter-spacing: 0; }
+.seed-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; }
+.seed-presets button {
+  display: flex; flex-direction: column; align-items: flex-start;
+  border: 1px solid var(--line); background: rgba(255, 253, 248, 0.8);
+  color: var(--ink-2); border-radius: 8px; padding: 4px 7px 5px; line-height: 1.45; text-align: left;
+}
+.seed-presets button span { font-size: 12px; font-weight: 700; }
+.seed-presets button small { font-size: 10px; color: var(--faint); white-space: nowrap; }
+.seed-presets button:hover { border-color: var(--line-strong); background: #fffdf7; }
+.seed-presets button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); box-shadow: 0 4px 10px rgba(34, 30, 24, 0.16); }
+.seed-presets button.on small { color: rgba(251, 247, 238, 0.66); }
+.seed-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.seed-picks label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; color: var(--muted); min-width: 0; }
+.seed-picks label > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.seed-picks select {
+  width: 100%; min-width: 0; border: 1px solid var(--line-strong); border-radius: 8px;
+  background: #fffdf8; color: var(--ink); font-family: inherit; font-size: 12.5px;
+  padding: 4px 3px; outline: none; cursor: pointer;
+}
+.seed-picks select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(178, 58, 43, 0.12); }
+#seedHint b { color: var(--ink); font-weight: 700; }
 
 /* ---------------- 排名图工具条 ---------------- */
 .chart-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }

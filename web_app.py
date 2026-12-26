@@ -29,7 +29,17 @@ TEXT_PATH = os.path.join(BASE, "data", "三国演义_原始.txt")
 CHAR_PATH = os.path.join(BASE, "人物表.csv")
 WEB_DIR = os.path.join(BASE, "web")
 EVAL_CAMPS = ("蜀", "魏", "吴")
-SEED_NAMES = ("刘备", "曹操", "孙权")
+SEED_NAMES = ("刘备", "曹操", "孙权")   # 默认种子（论文口径：三国君主）
+SEED_PRESETS = [
+    {"id": "monarch", "label": "三国君主", "seeds": ["刘备", "曹操", "孙权"],
+     "note": "蜀汉先主、曹魏奠基者、东吴大帝（论文默认口径）"},
+    {"id": "strategist", "label": "军师谋臣", "seeds": ["诸葛亮", "司马懿", "周瑜"],
+     "note": "蜀汉丞相、曹魏后期执政、东吴大都督"},
+    {"id": "general", "label": "核心名将", "seeds": ["张飞", "许褚", "周瑜"],
+     "note": "刘备、曹操、孙权身边最核心的将领圈"},
+    {"id": "late", "label": "后期支柱", "seeds": ["姜维", "邓艾", "陆逊"],
+     "note": "三国中后期各自阵营的顶梁柱"},
+]
 
 WINDOWS = [
     ("paragraph", "自然段", "paragraph", None),
@@ -147,10 +157,35 @@ def eig_spectrum(W):
     return vals, perron
 
 
-def seed_cos_assign(W, chars, deg):
+def normalize_seeds(seeds):
+    """把前端传入的种子解析成 (蜀种子, 魏种子, 吴种子)。None/空 → 默认君主组合。
+
+    接受 "刘备,曹操,孙权" 字符串、["刘备","曹操","孙权"] 数组或 None。
+    校验：恰 3 位、互不相同、都在人物表内。
+    """
+    if seeds in (None, "", "none"):
+        return SEED_NAMES
+    if isinstance(seeds, str):
+        parts = [s.strip() for s in re.split(r"[,，]", seeds) if s.strip()]
+    elif isinstance(seeds, (list, tuple)):
+        parts = [str(s).strip() for s in seeds if str(s).strip()]
+    else:
+        raise ValueError("seeds 需为“蜀种子,魏种子,吴种子”或长度为 3 的数组")
+    if len(parts) != 3:
+        raise ValueError("seeds 需按 蜀、魏、吴 顺序给出 3 位人物")
+    if len(set(parts)) != 3:
+        raise ValueError("三位种子不能重复")
+    d = ensure_data()
+    unknown = [s for s in parts if s not in d["names"]]
+    if unknown:
+        raise ValueError("种子人物不在人物表中：" + "、".join(unknown))
+    return tuple(parts)
+
+
+def seed_cos_assign(W, chars, deg, seed_names=SEED_NAMES):
     """度归一化（余弦式）种子归类变体：得分 W(i,s)/sqrt(d_i d_s)。"""
     names = [c["name"] for c in chars]
-    idx = [names.index(s) for s in SEED_NAMES]
+    idx = [names.index(s) for s in seed_names]
     S = W[:, idx] / np.sqrt(np.outer(deg, deg[idx]) + 1e-12)
     lab = S.argmax(axis=1)
     for k, s in enumerate(idx):
@@ -160,8 +195,10 @@ def seed_cos_assign(W, chars, deg):
     return lab, acc
 
 
-def analyze(wkey, mode):
-    key = (wkey, mode)
+def analyze(wkey, mode, seeds=SEED_NAMES):
+    # 谱聚类不使用种子：统一按默认口径走缓存，避免换种子时重复重算
+    seed_names = tuple(seeds) if mode == "seed" else SEED_NAMES
+    key = (wkey, mode, seed_names)
     with _lock:
         if key in _analysis_cache:
             return _analysis_cache[key]
@@ -199,10 +236,11 @@ def analyze(wkey, mode):
         seed_scores = None
         acc_cos = None
         if mode == "seed":
-            pred, acc, mapping, conf = core.seed_assign(W, chars)
+            seed_dict = {EVAL_CAMPS[k]: seed_names[k] for k in range(3)}
+            pred, acc, mapping, conf = core.seed_assign(W, chars, seed_dict)
             pred = [int(x) for x in pred]
-            _lab_cos, acc_cos = seed_cos_assign(W, chars, deg)
-            seed_idx = [names.index(s) for s in SEED_NAMES]
+            _lab_cos, acc_cos = seed_cos_assign(W, chars, deg, seed_names)
+            seed_idx = [names.index(s) for s in seed_names]
             seed_scores = {names[i]: [int(v) for v in W[i, seed_idx]] for i in range(n)}
             lv2 = None
         else:
@@ -214,7 +252,7 @@ def analyze(wkey, mode):
             lv2 = float(np.asarray(lv)[1])
 
         pred_camp = [EVAL_CAMPS[k] for k in pred]
-        seed_set = set(names.index(s) for s in SEED_NAMES) if mode == "seed" else set()
+        seed_set = set(names.index(s) for s in seed_names) if mode == "seed" else set()
         nonseed = [i for i in range(n) if i not in seed_set]
         hits_ns = int(sum(1 for i in nonseed if pred_camp[i] == camps[i]))
         sizes = {c: int(sum(1 for x in pred_camp if x == c)) for c in EVAL_CAMPS}
@@ -244,6 +282,7 @@ def analyze(wkey, mode):
                 "elapsed": round(time.time() - t0, 2),
             },
             "spearman": sp, "kendall": kt,
+            "seeds": [{"camp": EVAL_CAMPS[k], "name": seed_names[k]} for k in range(3)],
             "ranking": ranking,
             "camp": {
                 "mode": mode,
@@ -261,8 +300,9 @@ def analyze(wkey, mode):
         return res
 
 
-def compare(mode, custom_chunk=None):
-    """窗口稳健性对照（默认六种；若给了自定义固定字数则加入其中）。按 (mode, chunk) 缓存。"""
+def compare(mode, custom_chunk=None, seeds=SEED_NAMES):
+    """窗口稳健性对照（默认六种；若给了自定义固定字数则加入其中）。按 (mode, chunk, seeds) 缓存。"""
+    seed_names = tuple(seeds) if mode == "seed" else SEED_NAMES
     extra = None
     if custom_chunk not in (None, "", 0):
         c = int(custom_chunk)
@@ -270,7 +310,7 @@ def compare(mode, custom_chunk=None):
             raise ValueError("固定字数需在 %d–%d 之间" % (CUSTOM_MIN, CUSTOM_MAX))
         if c not in (100, 200, 400):
             extra = c
-    ck = (mode, extra)
+    ck = (mode, extra, seed_names)
     with _lock:
         if ck in _compare_cache:
             return _compare_cache[ck]
@@ -278,6 +318,7 @@ def compare(mode, custom_chunk=None):
     chars, names, camps = d["chars"], d["names"], d["camps"]
     n = len(chars)
     rows = []
+    seed_dict = {EVAL_CAMPS[k]: seed_names[k] for k in range(3)} if mode == "seed" else None
     fixed_chunks = sorted(set([100, 200, 400] + ([extra] if extra else [])))
     plan = [("paragraph", window_info("paragraph")),
             ("sentence", window_info("sentence"))]
@@ -297,8 +338,8 @@ def compare(mode, custom_chunk=None):
         top4_deg = [names[int(i)] for i in top_idx_d]
         rho = float(core.spearman(deg, perron))
         if mode == "seed":
-            _, acc, _, _ = core.seed_assign(W, chars)
-            _, acc_cos = seed_cos_assign(W, chars, deg)
+            _, acc, _, _ = core.seed_assign(W, chars, seed_dict)
+            _, acc_cos = seed_cos_assign(W, chars, deg, seed_names)
             rows.append({
                 "window": key, "label": label, "units": n_units, "edges": edges,
                 "weight_sum": weighthalf, "density": density, "lam1": float(vals[0]),
@@ -315,7 +356,7 @@ def compare(mode, custom_chunk=None):
                 "rho_deg_eig": rho, "rho_deg_pr": 1.0, "top4": top4, "top4_deg": top4_deg,
                 "acc": float(acc), "acc_alt": None, "acc_alt_label": None,
             })
-    out = {"mode": mode, "custom_chunk": extra, "rows": rows}
+    out = {"mode": mode, "custom_chunk": extra, "seeds": list(seed_names), "rows": rows}
     with _lock:
         _compare_cache[ck] = out
     return out
@@ -384,6 +425,8 @@ class Handler(BaseHTTPRequestHandler):
                     "chars": [{"name": c["name"], "camp": c["camp"]} for c in d["chars"]],
                     "windows": [{"key": k, "label": lab} for k, lab, _m, _c in WINDOWS],
                     "chunkMin": CUSTOM_MIN, "chunkMax": CUSTOM_MAX,
+                    "camps": list(EVAL_CAMPS),
+                    "seeds": list(SEED_NAMES), "seedPresets": SEED_PRESETS,
                 })
             elif path == "/api/compare":
                 qs = parse_qs(parsed.query)
@@ -392,7 +435,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send_json(400, {"error": "mode 只能是 seed 或 spectral"})
                     return
                 chunk = (qs.get("chunk") or [None])[0]
-                self._send_json(200, compare(mode, chunk))
+                seeds = normalize_seeds((qs.get("seeds") or [None])[0])
+                self._send_json(200, compare(mode, chunk, seeds))
             elif path == "/api/analyze":
                 qs = parse_qs(parsed.query)
                 mode = (qs.get("mode") or ["seed"])[0]
@@ -400,7 +444,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send_json(400, {"error": "mode 只能是 seed 或 spectral"})
                     return
                 wkey = resolve_window((qs.get("window") or [None])[0], (qs.get("chunk") or [None])[0])
-                self._send_json(200, analyze(wkey, mode))
+                seeds = normalize_seeds((qs.get("seeds") or [None])[0])
+                self._send_json(200, analyze(wkey, mode, seeds))
             else:
                 self.send_error(404)
         except (ValueError, KeyError) as e:
@@ -421,7 +466,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "mode 只能是 seed 或 spectral"})
                 return
             wkey = resolve_window(payload.get("window", "paragraph"), payload.get("chunk"))
-            self._send_json(200, analyze(wkey, mode))
+            seeds = normalize_seeds(payload.get("seeds"))
+            self._send_json(200, analyze(wkey, mode, seeds))
         except (ValueError, KeyError) as e:
             self._send_json(400, {"error": str(e)})
         except Exception:

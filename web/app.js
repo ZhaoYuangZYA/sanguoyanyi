@@ -9,7 +9,7 @@
   const CAMP_COLOR = { 蜀: "#b23a2b", 魏: "#2f5d7c", 吴: "#2f7d5f" };
   const CAMP_CLASS = { 蜀: "c-shu", 魏: "c-wei", 吴: "c-wu" };
   const CAMPS = ["蜀", "魏", "吴"];
-  const SEED_NAMES = ["刘备", "曹操", "孙权"];
+  const DEFAULT_SEEDS = ["刘备", "曹操", "孙权"];
   const WIN_SHORT = { paragraph: "自然段", sentence: "句子", fixed100: "100 字", fixed200: "200 字", fixed400: "400 字", chapter: "整回" };
   const WIN_HINT = {
     paragraph: "默认口径：一个自然段是一个窗口，共 1445 个单元。",
@@ -23,6 +23,8 @@
   const state = {
     mode: "seed",
     window: "paragraph",
+    seeds: DEFAULT_SEEDS.slice(),
+    seedPresets: [],
     data: null,
     compare: null,
     compareFor: null,
@@ -38,7 +40,9 @@
 
   const PRESET_WINDOWS = ["paragraph", "sentence", "fixed100", "fixed200", "fixed400", "chapter"];
   function isCustomWindow(key) { return /^fixed\d+$/.test(key) && PRESET_WINDOWS.indexOf(key) < 0; }
-  function compareTag() { return state.mode + "|" + (state.customChunk || ""); }
+  function compareTag() {
+    return state.mode + "|" + (state.customChunk || "") + "|" + (state.mode === "seed" ? state.seeds.join(",") : "");
+  }
   function winShort(r) {
     if (WIN_SHORT[r.window]) return WIN_SHORT[r.window];
     const m = /^fixed(\d+)$/.exec(r.window);
@@ -67,7 +71,7 @@
       const res = await fetchJSON("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: state.mode, window: state.window })
+        body: JSON.stringify({ mode: state.mode, window: state.window, seeds: state.seeds })
       });
       if (seq !== state.reqSeq) return;
       state.data = res;
@@ -110,7 +114,8 @@
     $("#compLoading").hidden = false;
     $("#compLoading").textContent = "正在计算窗口对照结果（首次需要几秒）…";
     try {
-      const qs = "mode=" + mode + (chunk ? "&chunk=" + chunk : "");
+      const qs = "mode=" + mode + (chunk ? "&chunk=" + chunk : "") +
+        (mode === "seed" ? "&seeds=" + encodeURIComponent(state.seeds.join(",")) : "");
       const res = await fetchJSON("/api/compare?" + qs);
       if (seq !== state.compareSeq || compareTag() !== tag) return;
       state.compare = res;
@@ -149,8 +154,10 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     $("#modeHint").textContent = state.mode === "seed"
-      ? "用刘备、曹操、孙权 3 个种子：其余 47 人归到与它同段共现最多的种子；种子锁定本阵营。半监督，可手算。"
+      ? "用 " + state.seeds.join("、") + " 作蜀、魏、吴的种子：其余 47 人归到与它同段共现最多的种子；种子锁定各自槽位。半监督，可手算。"
       : "完全不用标签：L_sym 的第 2、3 小特征向量当坐标 + k-means 分 3 簇，再与三阵营做 6 种最优映射。";
+    const sf = $("#seedField");
+    if (sf) sf.hidden = state.mode !== "seed";
   }
 
   function updateWindowUI() {
@@ -171,6 +178,76 @@
       $("#customHint").textContent = state.customChunk
         ? "自定义的固定 " + state.customChunk + " 字仍保留在下方窗口对照中；改字数后按“应用”切换。"
         : "拖动滑块或输入字数，按“应用”即按该字数切块重算。";
+    }
+  }
+
+  /* ------------------------------------------------------------ 种子选择 */
+  function seedKey(list) { return list.join("|"); }
+
+  function currentPreset() {
+    const k = seedKey(state.seeds);
+    return (state.seedPresets || []).find((p) => seedKey(p.seeds) === k) || null;
+  }
+
+  function renderSeedPresets() {
+    const box = $("#seedPresets");
+    if (!box) return;
+    box.innerHTML = (state.seedPresets || []).map((p) =>
+      '<button type="button" data-preset="' + esc(p.id) + '" data-tip="' + esc(p.note || "") + '">' +
+        "<span>" + esc(p.label) + "</span><small>" + esc(p.seeds.join("·")) + "</small></button>"
+    ).join("");
+  }
+
+  function fillSeedSelects(chars) {
+    const idMap = { 蜀: "#seedShu", 魏: "#seedWei", 吴: "#seedWu" };
+    CAMPS.forEach((camp) => {
+      const el = $(idMap[camp]);
+      if (!el) return;
+      el.innerHTML = chars.filter((c) => c.camp === camp)
+        .map((c) => '<option value="' + esc(c.name) + '">' + esc(c.name) + "</option>").join("");
+    });
+  }
+
+  function renderSeedUI() {
+    $$("#seedPresets button").forEach((b) => {
+      const p = (state.seedPresets || []).find((x) => x.id === b.dataset.preset);
+      const on = !!p && seedKey(p.seeds) === seedKey(state.seeds);
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    ["#seedShu", "#seedWei", "#seedWu"].forEach((sel, i) => {
+      const el = $(sel);
+      if (el && el.value !== state.seeds[i]) el.value = state.seeds[i];
+    });
+    const hint = $("#seedHint");
+    if (hint) {
+      const p = currentPreset();
+      hint.innerHTML = "当前种子：蜀＝<b>" + esc(state.seeds[0]) + "</b>、魏＝<b>" + esc(state.seeds[1]) +
+        "</b>、吴＝<b>" + esc(state.seeds[2]) + "</b>（" +
+        (p ? esc(p.label) : "自定义组合") +
+        "）。换种子只改变归类与命中率，不改变三种中心性的排名。";
+    }
+  }
+
+  function setSeeds(next) {
+    if (!next || next.length !== 3) return;
+    const changed = seedKey(next) !== seedKey(state.seeds);
+    state.seeds = next.slice();
+    renderSeedUI();
+    updateModeUI();
+    if (changed) runAnalysis();
+  }
+
+  async function loadMeta() {
+    try {
+      const meta = await fetchJSON("/api/meta");
+      state.seedPresets = meta.seedPresets || [];
+      if (Array.isArray(meta.seeds) && meta.seeds.length === 3) state.seeds = meta.seeds.slice();
+      renderSeedPresets();
+      fillSeedSelects(meta.chars || []);
+      renderSeedUI();
+    } catch (err) {
+      console.error("读取 /api/meta 失败：", err);
     }
   }
 
@@ -425,11 +502,12 @@
     const box = $("#pfScores");
     if (d.meta.mode === "seed") {
       const sc = d.camp.seed_scores[r.name] || [0, 0, 0];
+      const sd = (d.seeds || []).map((s) => s.name);
       const mx = Math.max.apply(null, sc.concat([1]));
       let h = '<p class="pf-note">与三位种子的同段共现次数（最大者即判定）</p>';
       sc.forEach((v, i) => {
         const isMax = v === mx && sc.filter((x) => x === mx).length === 1;
-        h += '<div class="pf-score-row' + (isMax ? " max" : "") + '"><span>' + SEED_NAMES[i] + '</span>' +
+        h += '<div class="pf-score-row' + (isMax ? " max" : "") + '"><span>' + esc(sd[i] || DEFAULT_SEEDS[i]) + '</span>' +
           '<div class="bar-track"><div class="bar-fill" style="width:' + (mx ? (v / mx * 100) : 0) + '%"></div></div><b>' + v + "</b></div>";
       });
       box.innerHTML = h;
@@ -443,8 +521,9 @@
   function renderCamp() {
     const d = state.data, c = d.camp, m = d.meta;
     const mode = m.mode;
+    const sd = d.seeds || [];
     $("#campModeNote").textContent = mode === "seed"
-      ? "种子：刘备→蜀 · 曹操→魏 · 孙权→吴；其余 47 人各归共现最多的种子"
+      ? "种子：" + sd.map((s) => s.name + "→" + s.camp).join(" · ") + "；其余 " + c.n_ns + " 人各归共现最多的种子"
       : "无标签：L_sym 第 2、3 特征向量 + k-means；λ₂(L_sym) = " + (m.lambda2_Lsym != null ? m.lambda2_Lsym.toFixed(4) : "—");
 
     const conf = c.conf;
@@ -512,6 +591,7 @@
   function renderCompare() {
     const res = state.compare;
     if (!res || res.mode !== state.mode) return;
+    if (state.mode === "seed" && res.seeds && res.seeds.join(",") !== state.seeds.join(",")) return;
     const rows = res.rows;
     const cur = state.window;
     const mode = state.mode;
@@ -652,6 +732,22 @@
       const b = e.target.closest("button[data-mode]");
       if (b) setMode(b.dataset.mode);
     });
+    if ($("#seedPresets")) {
+      $("#seedPresets").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-preset]");
+        if (!b) return;
+        const p = (state.seedPresets || []).find((x) => x.id === b.dataset.preset);
+        if (p) setSeeds(p.seeds);
+      });
+    }
+    [["#seedShu", 0], ["#seedWei", 1], ["#seedWu", 2]].forEach(([sel, i]) => {
+      const el = $(sel);
+      if (el) el.addEventListener("change", (e) => {
+        const next = state.seeds.slice();
+        next[i] = e.target.value;
+        setSeeds(next);
+      });
+    });
     $("#winGrid").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-window]");
       if (b) setWindow(b.dataset.window);
@@ -741,10 +837,12 @@
   }
 
   /* ------------------------------------------------------------ 启动 */
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     bindEvents();
     updateModeUI();
     updateWindowUI();
+    await loadMeta();
+    renderSeedUI();
     runAnalysis();
   });
 })();
