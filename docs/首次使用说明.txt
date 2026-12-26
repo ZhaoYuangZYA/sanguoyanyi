@@ -1,0 +1,36 @@
+《三国演义》人物关系矩阵分析 —— 可运行交付包
+
+一、最简使用
+1. 把整个压缩包解压到一个文件夹（路径可以包含中文；请保持里面的目录结构）。
+2. 电脑需要 Windows 和 Python 3.10 或更新版本（安装 Python 时勾选“Add Python to PATH”）。
+3. 双击“打开界面.bat”。
+   第一次运行时如果缺少 numpy，脚本会尝试自动执行：python -m pip install -r requirements.txt
+   （需要联网；如果自动安装失败，可打开命令行，在本文件夹运行同一句命令。）
+4. 界面左侧“分析模式”：
+   - spectral：谱聚类模式（完全不用标签；默认）
+   - seed：种子模式（刘备→蜀、曹操→魏、孙权→吴）
+   想按答辩 PPT 重点演示，请选择 seed。
+5. “运行分析”后，右边看排名、阵营、窗口对照、可视化；点“高级原理解释 / 运算过程”可看公式、本次数字和 22 个问答。
+
+二、命令行
+双击“运行程序.bat”可运行默认谱聚类模式；也可在命令行运行：
+  python analyze.py
+  python analyze.py --mode seed
+  python analyze.py --window sentence
+  python analyze.py --window fixed --chunk 150
+输出会写入 output\ 文件夹。
+
+三、里面有什么
+- analyze.py / ui_app.py：主分析程序与图形界面
+- 人物表.csv：50 人人物表（蜀18、魏19、吴13，无群雄）
+- data\三国演义_原始.txt：原始文本（另有同内容的三国演义.txt）
+- output\：已经算好的一份默认结果（人物排名、W 矩阵、三阵营、报告）
+- 答辩\：最新版 PPT、PPT 的 PDF 预览、逐页讲稿 Word 和 Markdown
+- 论文\：当前论文 DOCX/PDF 及生成用的脚本、图
+- README_程序说明.md：程序、算法、结果和参数的详细说明
+
+四、说明
+- 默认结果对应“自然段窗口、50人三阵营表、谱聚类模式”。
+- 程序不会修改原始文本和人物表；重跑会覆盖 output\ 中的报告，历史结果可先另存。
+- PPT 的排序三种指标是并列关系；第13页谱聚类是补充，可以跳过。
+- 如果命令行提示找不到 Python，请先安装 Python 并勾选 Add to PATH；如果只有 py 启动器，运行“python”或“py -3”均可。
