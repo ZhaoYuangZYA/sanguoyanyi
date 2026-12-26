@@ -453,6 +453,14 @@ a { color: inherit; }
 .cw-controls button:hover { background: var(--accent); border-color: var(--accent); }
 .custom-win .hint { margin-top: 5px; font-size: 10.8px; }
 
+.extra-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: 10.5px; color: var(--faint); }
+.extra-presets button {
+  border: 1px solid var(--line); background: rgba(255, 253, 248, 0.8); color: var(--muted);
+  border-radius: 6px; padding: 1px 6px; font-size: 10.5px; line-height: 1.6;
+}
+.extra-presets button:hover { border-color: var(--line-strong); color: var(--ink); }
+.extra-presets button.on { background: var(--accent); border-color: var(--accent); color: #fdf6ea; font-weight: 700; }
+
 /* ---------------- 排名图工具条 ---------------- */
 .chart-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .mini-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: rgba(255, 252, 245, 0.6); gap: 2px; }

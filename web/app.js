@@ -161,6 +161,7 @@
     });
     const custom = isCustomWindow(state.window);
     $('#customWinBox') && $('#customWinBox').classList.toggle("active", custom);
+    $$("#extraPresets button").forEach((b) => b.classList.toggle("on", state.window === "fixed" + b.dataset.chunk));
     if (custom) {
       const n = state.window.slice(5);
       $("#windowHint").textContent = "自定义固定字数：" + n + " 字切块（已同时加入下方窗口对照）。";
@@ -693,6 +694,10 @@
       if (e.key === "Enter") { e.preventDefault(); applyCustomChunk(parseInt(chunkInput.value, 10)); }
     });
     $("#chunkApply").addEventListener("click", () => applyCustomChunk(parseInt(chunkInput.value, 10)));
+    $("#extraPresets").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-chunk]");
+      if (b) applyCustomChunk(parseInt(b.dataset.chunk, 10));
+    });
 
     document.addEventListener("click", (e) => {
       const pick = e.target.closest("[data-window-pick]");

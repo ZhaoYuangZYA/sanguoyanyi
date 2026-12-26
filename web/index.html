@@ -108,6 +108,15 @@
             <button type="button" id="chunkApply">应用</button>
           </div>
           <p class="hint" id="customHint">拖动滑块或输入字数，按“应用”即按该字数切块重算。</p>
+          <div class="extra-presets" id="extraPresets" aria-label="11 窗口扩展测试的其余预设">
+            <span>11 窗口测试预设：</span>
+            <button type="button" data-chunk="50">50</button>
+            <button type="button" data-chunk="150">150</button>
+            <button type="button" data-chunk="300">300</button>
+            <button type="button" data-chunk="500">500</button>
+            <button type="button" data-chunk="800">800</button>
+            <button type="button" data-chunk="1000">1000</button>
+          </div>
         </div>
         <p class="hint" id="windowHint"></p>
       </div>
@@ -274,7 +283,7 @@
         </div>
 
         <div class="faq">
-          <h3>答辩会被追问的六个问题</h3>
+          <h3>答辩会被追问的问题（含 11 窗口扩展测试）</h3>
           <details>
             <summary>为什么 PageRank 和度中心性完全一样？</summary>
             <p>无向连通图上随机游走的平稳分布是 π(i)=d(i)/vol，因此它与度只差一个常数倍，排序恒等（ρ=1.000）。三种中心性实际只有“度/PageRank”与“特征向量”两个独立维度，不能当三份独立证据。</p>
@@ -294,6 +303,10 @@
           <details>
             <summary>谱聚类 76.0% 更高，为什么不用它当主结果？</summary>
             <p>它完全不用标签，但簇编号没有含义，要枚举 6 种“簇→阵营”映射取命中最多的一种，属于事后对齐；而且仍需特征分解与 k-means，解释成本更高。本文把它当对照，把种子归类当可手算的基线。两者都不是有监督预测准确率。</p>
+          </details>
+          <details>
+            <summary>11 种窗口 × 2 种模式（22 组）测出了什么？</summary>
+            <p>在 11 种窗口（自然段、句子、整回 + 固定 50/100/150/200/300/500/800/1000 字）× 2 种模式的 22 组测试中：谱聚类平均 75.5%（70.0%–88.0%），种子模式平均 70.0%（52.0%–78.0%）；谱聚类在 8/11 组更高，但两者峰值窗口不同——谱聚类最高在句子窗口（88.0%），种子模式最高在固定 500 字（78.0%），整回窗口两者都最低（70.0% / 52.0%）。以自然段为基线，11 种窗口下度/PageRank 排序的平均 Spearman 为 0.962（最低 0.868）、特征向量为 0.957（最低 0.852）；两种口径前四名始终是刘备、曹操、诸葛亮、关羽。两种模式信息条件不对等，不能只看均值判优。</p>
           </details>
           <details>
             <summary>为什么换个窗口，结论会变？</summary>

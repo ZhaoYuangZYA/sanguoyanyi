@@ -21,6 +21,7 @@
 | 种子归类（刘备/曹操/孙权） | 37/50 = **74.0%**（剔除 3 位种子后 34/47 = 72.3%） |
 | 分阵营召回 | 蜀 15/18（83.3%）、魏 15/19（78.9%）、吴 7/13（53.8%） |
 | 六种窗口下的直接命中 | 52.0% – 74.0%（整回窗口最低） |
+| 11 种窗口 × 2 模式扩展 | 谱聚类 70.0%–88.0%（均值 75.5%）；种子模式 52.0%–78.0%（均值 70.0%） |
 | 度归一化（余弦）变体 | 62.0% – 82.0%（自然段 72.0%） |
 
 说明：
@@ -49,19 +50,23 @@
 │   ├── README_程序说明.md      # 程序、算法、参数与结果的详细说明
 │   └── 首次使用说明.txt
 ├── experiments/
-│   ├── run_experiments_v3.py   # 六种窗口 × 三种中心性 × 种子归类 的重算脚本
+│   ├── run_experiments_v3.py   # 六种主窗口 × 三种中心性 × 种子归类 的重算脚本
 │   ├── make_figs_v3.py         # 生成论文图 1、图 2
-│   └── results_v3.json         # 重算结果（论文正文数值来源）
+│   ├── results_v3.json         # 六窗口重算结果（论文正文数值来源）
+│   ├── run_window_sweep_11.py  # 扩展测试：11 种窗口 × 2 种模式（22 组）
+│   ├── window_11x2_results.csv # 22 组准确率明细（答辩 PPT 第 24 页随附 CSV）
+│   ├── window_11_ranking.csv   # 11 种窗口排序稳定性明细（PPT 第 23 页）
+│   └── window_11x2_summary.json
 ├── paper/
 │   ├── 三国人物关系矩阵分析_论文_种子归类版_50人三阵营.docx
 │   ├── 三国人物关系矩阵分析_论文_种子归类版_50人三阵营.pdf
 │   ├── build_paper.py          # 生成论文 DOCX 的脚本
 │   └── figures/                # 论文图 1（排名对比）、图 2（多窗口稳健性）
-├── slides/
-│   ├── 三国人物关系矩阵分析_答辩.pptx
-│   ├── 三国人物关系矩阵分析_答辩.pdf
-│   ├── 答辩讲稿.md
-│   └── 答辩讲稿_50人三阵营版.docx
+├── slides/                     # 最终答辩材料（26 页版为准）
+│   ├── 三国人物关系矩阵分析_答辩PPT_26页.pptx / .pdf
+│   ├── 答辩讲稿_26页版.md / .docx   # 由 PPT 逐页演讲备注生成（5053 字）
+│   ├── build_speech_26.py
+│   └── 旧版14页/                # 早期 14 页版 PPT 与讲稿（仅存档）
 ├── requirements.txt
 └── README.md
 ```
@@ -117,14 +122,16 @@ Windows 下也可双击 `打开网页版.bat`。页面功能：
    - PageRank：无向图上 `π(i) = d(i)/vol`（平稳分布，与度同序）。
 3. **种子归类**：刘备→蜀、曹操→魏、孙权→吴；其余 47 人比较与三位种子的共现次数 `W(i, 种子)`，归到最大者；并列按蜀、魏、吴顺序取前者。度归一化变体把得分换成 `W(i,s)/√(d_i·d_s)`。
 4. **评价**：对三种排名的名次计算 Spearman 与 Kendall τ_b；对种子归类给出 50 人命中率、剔除种子后命中率以及 3×3 混淆矩阵。
-5. **稳健性**：在自然段、句子、固定 100/200/400 字、整回六种窗口下重复全部流程；网页版还可临时加入任意固定字数（20–3000 字）作为第 7 条对照。
+5. **稳健性**：在自然段、句子、固定 100/200/400 字、整回六种窗口下重复全部流程（3.5 节）；再扩到 11 种窗口设置 × 2 种分组模式共 22 组（3.7 节）；网页版还可临时加入任意固定字数（20–3000 字）作为额外对照。
 
 ## 复现论文中的实验与图
 
 ```bash
-python experiments/run_experiments_v3.py   # 重算六种窗口，写入 experiments/results_v3.json
+python experiments/run_experiments_v3.py   # 重算六种主窗口，写入 experiments/results_v3.json
+python experiments/run_window_sweep_11.py  # 11 种窗口 × 2 种模式：生成 2 个 CSV + summary.json
 python experiments/make_figs_v3.py         # 生成 paper/figures/fig1_ranks.png、fig2_windows.png
 python paper/build_paper.py                # 重新生成论文 DOCX（PDF 需自行用 Word 导出）
+python slides/build_speech_26.py           # 从 26 页 PPT 备注重新生成讲稿 md/docx
 ```
 
 ## 数据与假设
@@ -135,6 +142,6 @@ python paper/build_paper.py                # 重新生成论文 DOCX（PDF 需�
 
 ## 文档与交付物
 
-- 论文（14 页）：`paper/三国人物关系矩阵分析_论文_种子归类版_50人三阵营.pdf`
-- 答辩 PPT（14 页）与讲稿：`slides/`
+- 论文（15 页，含 3.7 节 11 种窗口扩展测试）：`paper/三国人物关系矩阵分析_论文_种子归类版_50人三阵营.pdf`
+- 答辩 PPT（**26 页版，以这份为准**）与 26 页讲稿：`slides/`（旧 14 页版在 `slides/旧版14页/`）
 - 程序详细说明：`docs/README_程序说明.md`

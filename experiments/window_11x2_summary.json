@@ -1,0 +1,49 @@
+{
+ "n_windows": 11,
+ "n_runs": 22,
+ "windows": [
+  "自然段",
+  "句子",
+  "整回",
+  "固定 50 字",
+  "固定 100 字",
+  "固定 150 字",
+  "固定 200 字",
+  "固定 300 字",
+  "固定 500 字",
+  "固定 800 字",
+  "固定 1000 字"
+ ],
+ "ranking_stability_vs_paragraph": {
+  "degree_pagerank": {
+   "mean_rho": 0.962,
+   "min_rho": 0.868,
+   "first_liubei": 6,
+   "top10_overlap_mean": 9.45
+  },
+  "eigenvector": {
+   "mean_rho": 0.957,
+   "min_rho": 0.852,
+   "first_liubei": 10,
+   "top10_overlap_mean": 9.73
+  },
+  "top4_set_always_same": true
+ },
+ "accuracy": {
+  "seed": {
+   "mean": 0.7,
+   "min": 0.52,
+   "max": 0.78,
+   "max_window": "固定 500 字",
+   "min_window": "整回"
+  },
+  "spectral": {
+   "mean": 0.7545,
+   "min": 0.7,
+   "max": 0.88,
+   "max_window": "句子",
+   "min_window": "整回"
+  },
+  "spectral_higher_count": 8
+ }
+}
