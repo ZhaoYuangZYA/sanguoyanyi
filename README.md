@@ -135,6 +135,8 @@ python paper/build_paper.py                # 重新生成论文 DOCX（PDF 需�
 python slides/build_speech_26.py           # 从 26 页 PPT 备注重新生成讲稿 md/docx
 ```
 
+**论文公式**：`paper/build_paper.py` 中的数学公式全部以 **LaTeX 源码**书写——居中显示公式用 `formula(r"...")`（7 条），正文行内公式写在文本里用 `$...$` 包起来（共 118 处）；生成时经 `latex2mathml` 转 MathML，再用 Office 自带的 `MML2OMML.XSL` 转成 Word 原生公式对象（OMML），在 Word 里可直接双击编辑。重新生成论文需 `pip install latex2mathml lxml` 且本机装有 Microsoft Office / Word（提供 MML2OMML.XSL，Windows 默认路径 `C:\Program Files\Microsoft Office\root\Office16\`）。
+
 ## 数据与假设
 
 - **语料**：公版《三国演义》120 回全本电子文本（公开古籍语料仓库 `tennessine/corpus` 快照），无版权问题。
