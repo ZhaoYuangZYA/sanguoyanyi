@@ -25,8 +25,8 @@
 - 人物表.csv：50 人人物表（蜀18、魏19、吴13，无群雄）
 - data\三国演义_原始.txt：原始文本（另有同内容的三国演义.txt）
 - output\：已经算好的一份默认结果（人物排名、W 矩阵、三阵营、报告）
-- 答辩\：最新版 PPT、PPT 的 PDF 预览、逐页讲稿 Word 和 Markdown
-- 论文\：当前论文 DOCX/PDF 及生成用的脚本、图
+- slides\：最新版 PPT、PPT 的 PDF 预览、逐页讲稿 Word 和 Markdown
+- paper\：当前论文 DOCX/PDF 及生成用的脚本、图
 - README_程序说明.md：程序、算法、结果和参数的详细说明
 
 四、说明
