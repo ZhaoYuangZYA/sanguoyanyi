@@ -334,11 +334,11 @@
       const y = top + i * rowH + rowH / 2;
       const xd = x(r.rdeg), xe = x(r.reig);
       const sel = r.name === state.selected;
-      const tip = r.name + "（" + r.camp + "）\n度第 " + r.rdeg + " · 特征向量第 " + r.reig + "\n度=" + fmtInt(r.deg) + " · x=" + r.eig.toFixed(4);
+      const tip = r.name + "（判定 " + r.pred + (r.correct ? "" : "，史实 " + r.camp) + "）\n度第 " + r.rdeg + " · 特征向量第 " + r.reig + "\n度=" + fmtInt(r.deg) + " · x=" + r.eig.toFixed(4);
       s += '<g data-char="' + esc(r.name) + '" data-tip="' + esc(tip) + '" style="cursor:pointer">';
       if (sel) s += '<rect x="0" y="' + (y - rowH / 2 + 1) + '" width="' + W + '" height="' + (rowH - 2) + '" rx="7" fill="rgba(178,58,43,0.08)"/>';
       s += '<rect x="0" y="' + (y - rowH / 2) + '" width="' + W + '" height="' + rowH + '" fill="transparent"/>';
-      s += '<circle cx="' + (compact ? 13 : 17) + '" cy="' + y + '" r="' + (compact ? 3.2 : 4) + '" fill="' + CAMP_COLOR[r.camp] + '"/>';
+      s += '<circle cx="' + (compact ? 13 : 17) + '" cy="' + y + '" r="' + (compact ? 3.2 : 4) + '" fill="' + CAMP_COLOR[r.pred] + '"/>';
       s += '<text x="' + (compact ? 21 : 27) + '" y="' + (y + fs * 0.34) + '" font-size="' + fs + '" font-weight="' + (sel ? 700 : 600) + '" fill="#221e18">' + esc(r.name) + "</text>";
       if (Math.abs(xd - xe) > 1) {
         s += '<line x1="' + xd.toFixed(1) + '" y1="' + y + '" x2="' + xe.toFixed(1) + '" y2="' + y + '" stroke="#d2c6b0" stroke-width="' + (compact ? 2.2 : 3) + '" stroke-linecap="round"/>';
@@ -412,11 +412,11 @@
       const y = top + i * rowH + rowH / 2;
       const ds = r.deg / vol, es = r.eig;
       const sel = r.name === state.selected;
-      const tip = r.name + "（" + r.camp + "）\n度份额 " + (ds * 100).toFixed(2) + "%（第 " + r.rdeg + "）\n特征向量份额 " + (es * 100).toFixed(2) + "%（第 " + r.reig + "）";
+      const tip = r.name + "（判定 " + r.pred + (r.correct ? "" : "，史实 " + r.camp) + "）\n度份额 " + (ds * 100).toFixed(2) + "%（第 " + r.rdeg + "）\n特征向量份额 " + (es * 100).toFixed(2) + "%（第 " + r.reig + "）";
       s += '<g data-char="' + esc(r.name) + '" data-tip="' + esc(tip) + '" style="cursor:pointer">';
       if (sel) s += '<rect x="0" y="' + (y - rowH / 2 + 1) + '" width="' + W + '" height="' + (rowH - 2) + '" rx="7" fill="rgba(178,58,43,0.08)"/>';
       s += '<rect x="0" y="' + (y - rowH / 2) + '" width="' + W + '" height="' + rowH + '" fill="transparent"/>';
-      s += '<circle cx="' + (compact ? 13 : 17) + '" cy="' + y + '" r="' + (compact ? 3.2 : 4) + '" fill="' + CAMP_COLOR[r.camp] + '"/>';
+      s += '<circle cx="' + (compact ? 13 : 17) + '" cy="' + y + '" r="' + (compact ? 3.2 : 4) + '" fill="' + CAMP_COLOR[r.pred] + '"/>';
       s += '<text x="' + (compact ? 21 : 27) + '" y="' + (y + fs * 0.34) + '" font-size="' + fs + '" font-weight="' + (sel ? 700 : 600) + '" fill="#221e18">' + esc(r.name) + "</text>";
       const w1 = Math.max(1, x(ds) - left), w2 = Math.max(1, x(es) - left);
       s += '<rect x="' + left + '" y="' + (y - barH - 1).toFixed(1) + '" width="' + w1.toFixed(1) + '" height="' + barH + '" rx="2" fill="#2f5d7c"/>';
@@ -457,10 +457,12 @@
       tbody.innerHTML = list.map((r) => {
         const sel = r.name === state.selected ? " selected" : "";
         const diff = r.reig !== r.rdeg ? " diff" : "";
+        const judge = r.correct ? "判定 " + r.pred + "，与史实一致" : "判定 " + r.pred + "，错分；史实为 " + r.camp;
         return '<tr class="clickable' + sel + '" data-char="' + esc(r.name) + '">' +
           '<td class="num rank-no">' + r.rdeg + "</td>" +
-          '<td class="name-cell"><span class="dot ' + CAMP_CLASS[r.camp] + '"></span>' + esc(r.name) + "</td>" +
-          '<td><span class="chip ' + CAMP_CLASS[r.camp] + '">' + r.camp + "</span></td>" +
+          '<td class="name-cell"><span class="dot ' + CAMP_CLASS[r.pred] + '" title="' + esc(judge) + '"></span>' + esc(r.name) + "</td>" +
+          '<td title="' + esc(judge) + '"><span class="chip ' + CAMP_CLASS[r.pred] + (r.correct ? "" : " wrong") + '">' + r.pred + "</span>" +
+          (r.correct ? "" : '<span class="miss-note">史实' + esc(r.camp) + "</span>") + "</td>" +
           '<td class="num">' + fmtInt(r.deg) + "</td>" +
           '<td class="num">' + r.eig.toFixed(4) + '<span class="subrank' + diff + '">#' + r.reig + "</span></td>" +
           '<td class="num">' + r.pr.toFixed(4) + "</td>" +
@@ -468,11 +470,12 @@
       }).join("");
     }
     const n = d.ranking.length;
-    $("#rankFoot").textContent = q
+    const rule = "阵营列与图中人名前的色点按当前模式（" + (d.meta.mode === "seed" ? "种子归类" : "谱聚类") + "）的判定阵营着色，红虚线＝错分并旁注史实。";
+    $("#rankFoot").textContent = (q
       ? "搜索到 " + filtered.length + " 位人物；点击任意行查看档案。"
       : state.showAll
         ? "全部 " + n + " 位人物。度中心性与 PageRank 同序；特征向量后的小字是它在该指标下的名次，红色表示与度名次不同。"
-        : "显示度中心性前 " + list.length + " 位（共 " + n + " 位）。勾选“显示全部 50 人”查看完整榜单；点击任意行查看档案。";
+        : "显示度中心性前 " + list.length + " 位（共 " + n + " 位）。勾选“显示全部 50 人”查看完整榜单；点击任意行查看档案。") + " " + rule;
   }
 
   /* ------------------------------------------------------------ 人物档案 */
